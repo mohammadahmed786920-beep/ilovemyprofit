@@ -138,10 +138,6 @@ export default function SemanticCalculatorPage({ route }: { route: SemanticPageR
           <div className="mt-8">{calculator}</div>
         </section>
 
-        <div className="mx-auto mt-8 max-w-7xl px-4">
-          <AdSlot id="ad-slot-1" label="Advertisement" />
-        </div>
-
         <article className="mx-auto max-w-3xl px-4 py-12">
           <p className="text-sm leading-relaxed text-muted sm:text-base">{route.intro}</p>
 

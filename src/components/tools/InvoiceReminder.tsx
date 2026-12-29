@@ -98,7 +98,8 @@ export function InvoiceReminder({
 
   const diff = diffDaysLocal(dueDate);
   const daysOverdue = diff !== null && diff < 0 ? Math.abs(diff) : 0;
-  const stage: Stage = diff === null ? 'overdue' : diff === 0 ? 'today' : diff >= 1 ? 'upcoming' : 'overdue';
+  // No due date yet: never treat as overdue (would read "0 DAYS OVERDUE").
+  const stage: Stage = diff === null ? 'upcoming' : diff === 0 ? 'today' : diff >= 1 ? 'upcoming' : 'overdue';
   const hasDue = diff !== null;
 
   const feeOn = fee > 0 && amt > 0;
@@ -206,6 +207,10 @@ export function InvoiceReminder({
   ].join('\n');
 
   const handlePdf = () => {
+    if (amt <= 0 || !dueDate) {
+      showToast('Please enter an invoice amount and select a due date before downloading the PDF.', 'info');
+      return;
+    }
     const doc = buildDoc();
     const result = downloadPdf(doc, 'iLoveMyProfit-Payment-Reminder.pdf');
     setDownload(result);
@@ -214,6 +219,10 @@ export function InvoiceReminder({
   };
 
   const handleWhatsApp = async () => {
+    if (amt <= 0 || !dueDate) {
+      showToast('Please enter an invoice amount and select a due date before sending the PDF.', 'info');
+      return;
+    }
     const doc = buildDoc();
     const result = await sharePdfFile(
       doc,

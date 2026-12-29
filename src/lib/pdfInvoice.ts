@@ -21,6 +21,7 @@ export interface InvoiceReportData {
 }
 
 export function statusText(data: Pick<InvoiceReportData, 'status' | 'daysLeft' | 'daysOverdue'>): string {
+  if (data.status === 'overdue' && data.daysOverdue < 1) return 'Due today';
   if (data.status === 'overdue') return `${data.daysOverdue} day${data.daysOverdue === 1 ? '' : 's'} overdue`;
   if (data.status === 'today') return 'Due today';
   if (data.daysLeft >= 1) return `Due in ${data.daysLeft} day${data.daysLeft === 1 ? '' : 's'}`;
@@ -47,7 +48,6 @@ export function generateInvoicePdf(doc: jsPDF, data: InvoiceReportData, currency
       { label: 'From', value: data.senderName || '-' },
       { label: 'Pending Amount', value: formatMoney(data.amount, s) },
       { label: 'Due Date', value: data.dueDate ? formatDate(data.dueDate) : '-' },
-      { label: 'Status', value: statusText(data) },
       { label: 'Late Fee', value: feeLabel },
       { label: 'Total Payable', value: formatMoney(data.totalPayable, s), tone: 'bold' },
     ];
@@ -60,7 +60,9 @@ export function generateInvoicePdf(doc: jsPDF, data: InvoiceReportData, currency
       d.addPage();
       y = ctx.headerH + 16;
     }
-    d.setFillColor(220, 38, 38);
+    const bannerColor =
+      data.status === 'overdue' ? [220, 38, 38] : data.status === 'today' ? [217, 119, 6] : [5, 150, 105];
+    d.setFillColor(bannerColor[0], bannerColor[1], bannerColor[2]);
     d.roundedRect(margin, y, w, barH, 2, 2, 'F');
     d.setFont('helvetica', 'bold');
     d.setFontSize(10);

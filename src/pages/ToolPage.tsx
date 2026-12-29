@@ -35,10 +35,6 @@ export default function ToolPage({ route }: { route: ToolRoute }) {
           </div>
         </section>
 
-        <div className="mx-auto mt-8 max-w-7xl px-4">
-          <AdSlot id="ad-slot-1" label="Advertisement" />
-        </div>
-
         <div className="mx-auto max-w-7xl px-4 pb-4">
           <AffiliateDirectory />
         </div>

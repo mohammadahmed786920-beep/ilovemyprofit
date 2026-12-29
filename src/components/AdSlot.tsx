@@ -15,7 +15,7 @@ export function AdSlot({ id, label = 'Advertisement', className = '' }: AdSlotPr
     if (!container) return;
 
     const allSlots = document.querySelectorAll('[data-ad-slot="true"]');
-    const isBottomSlot = allSlots.length > 1 && allSlots[allSlots.length - 1] === container;
+    const isBottomSlot = allSlots[allSlots.length - 1] === container;
 
     if (!isBottomSlot) return;
 
