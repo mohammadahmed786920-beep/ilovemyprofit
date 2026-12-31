@@ -36,31 +36,11 @@ export function BrandBar({ brand, updateBrand }: { brand: BrandProfile; updateBr
     setProcessing(true);
     try {
       const raw = await fileToDataUrl(file);
-      // Default on upload: keep the original backdrop so white text inside
-      // colored badges stays visible on white PDF paper.
-      const processed = await processLogoImage(raw, false);
-      updateBrand({ logoDataUrl: processed, rawLogoDataUrl: raw, removeBg: false });
+      const processed = await processLogoImage(raw);
+      updateBrand({ logoDataUrl: processed });
       showToast('Logo added — it will appear at the top of your PDF.', 'success');
     } catch (err) {
       showToast((err as Error).message || 'Could not process that image.', 'info');
-    } finally {
-      setProcessing(false);
-    }
-  };
-
-  const toggleRemoveBg = async (removeBg: boolean) => {
-    const raw = brand.rawLogoDataUrl;
-    if (!raw) {
-      updateBrand({ removeBg });
-      return;
-    }
-    setProcessing(true);
-    try {
-      const processed = await processLogoImage(raw, removeBg);
-      updateBrand({ logoDataUrl: processed, removeBg });
-    } catch {
-      showToast('Could not re-process the logo.', 'info');
-      updateBrand({ removeBg: !removeBg });
     } finally {
       setProcessing(false);
     }
@@ -107,16 +87,6 @@ export function BrandBar({ brand, updateBrand }: { brand: BrandProfile; updateBr
           <X size={14} aria-hidden="true" />
         </button>
       )}
-      <label className="flex shrink-0 cursor-pointer items-center gap-1.5 text-[11px] font-medium text-muted" title="Remove the outer backdrop locally in your browser">
-        <input
-          type="checkbox"
-          checked={brand.removeBg}
-          onChange={(e) => void toggleRemoveBg(e.target.checked)}
-          disabled={processing || !brand.rawLogoDataUrl}
-          className="h-3.5 w-3.5 accent-[#059669]"
-        />
-        Remove BG
-      </label>
       <input
         type="text"
         value={brand.businessName}
