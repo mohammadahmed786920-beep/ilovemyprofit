@@ -33,7 +33,7 @@ export function buildPdf(
   const margin = 14;
   const pageW = doc.internal.pageSize.getWidth();
   const pageH = doc.internal.pageSize.getHeight();
-  const headerH = 26;
+  const headerH = 24;
   const footerH = 14;
   const counter: PageCounter = { page: 0, total: 0 };
   const dateStr = new Date().toLocaleDateString('en-US', {
@@ -57,6 +57,7 @@ export function buildPdf(
 
   counter.page = 1;
   drawChrome(doc, pageW, pageH, margin, headerH, footerH, currency, reportTitle, dateStr, counter);
+
   let y = headerH + 8;
   const result = bodyFn(ctx);
   counter.total = counter.page;
@@ -78,6 +79,13 @@ export function buildPdf(
   return result.y;
 }
 
+function docTypeLabel(reportTitle: string): string {
+  const t = reportTitle.toLowerCase();
+  if (t.includes('payment')) return 'PAYMENT NOTICE';
+  if (t.includes('break-even')) return 'BREAK-EVEN SUMMARY';
+  return 'PROFIT SUMMARY';
+}
+
 function drawChrome(
   doc: jsPDF,
   pageW: number,
@@ -93,56 +101,56 @@ function drawChrome(
   const brand = loadBrandProfile();
   const logoDataUrl = brand.logoDataUrl;
   const businessName = brand.businessName.trim();
-  const hasBranding = Boolean(logoDataUrl || businessName);
+  const docLabel = docTypeLabel(reportTitle);
+  const dateLine = `${dateStr}  \u2022  ${currency.code}`;
 
   const drawHeaderFooter = (pageNum: number) => {
-    // Minimalist white header — no dark bar, no site branding at the top.
+    // Minimalist white header: logo + ONE bold title line left, executive
+    // 2-line stack (doc label over date/currency) right. No duplicate text.
     doc.setFillColor(255, 255, 255);
     doc.rect(0, 0, pageW, headerH, 'F');
-    doc.setDrawColor(226, 232, 240);
-    doc.setLineWidth(0.4);
-    doc.line(margin, headerH - 0.5, pageW - margin, headerH - 0.5);
 
+    const headerRowH = 16;
     let textX = margin;
-    const titleY = businessName || logoDataUrl ? 12.5 : 11.5;
-    const metaY = businessName || logoDataUrl ? 19.5 : 18.5;
-
     if (logoDataUrl) {
       const props = doc.getImageProperties(logoDataUrl);
-      const maxLogoW = 36;
-      const maxLogoH = 13;
-      const ratio = Math.min(maxLogoW / props.width, maxLogoH / props.height, 1);
+      const maxLogoH = 9;
+      const ratio = Math.min(maxLogoH / props.height, 1);
+      const logoH = props.height * ratio;
       const logoW = props.width * ratio;
-      doc.addImage(logoDataUrl, 'PNG', margin, (headerH - logoH(props, ratio)) / 2, logoW, props.height * ratio, undefined, 'FAST');
-      textX = margin + logoW + 5;
+      doc.addImage(logoDataUrl, 'PNG', margin, (headerRowH - logoH) / 2, logoW, logoH, undefined, 'FAST');
+      textX = margin + logoW + 3;
     }
 
-    if (hasBranding) {
-      doc.setTextColor(15, 23, 42);
-      doc.setFont('helvetica', 'bold');
-      doc.setFontSize(11);
-      doc.text(businessName || reportTitle, textX, titleY);
-      doc.setFont('helvetica', 'normal');
-      doc.setFontSize(8.5);
-      doc.setTextColor(100, 116, 139);
-      doc.text(businessName ? reportTitle : `${reportTitle}  |  ${currency.code}`, textX, metaY);
-    } else {
-      doc.setTextColor(15, 23, 42);
-      doc.setFont('helvetica', 'bold');
-      doc.setFontSize(12);
-      doc.text(reportTitle, textX, titleY);
-      doc.setFont('helvetica', 'normal');
-      doc.setFontSize(8.5);
-      doc.setTextColor(100, 116, 139);
-      doc.text(`${dateStr}  |  ${currency.code}`, textX, metaY);
+    // Single title line: business name when present, otherwise the report title.
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(13);
+    doc.setTextColor(15, 23, 42);
+    const rightW = Math.max(doc.getTextWidth(docLabel), doc.getTextWidth(dateLine));
+    const maxTitleW = pageW - margin - textX - rightW - 6;
+    let title = businessName || reportTitle;
+    if (doc.getTextWidth(title) > maxTitleW) {
+      while (title.length > 1 && doc.getTextWidth(`${title}\u2026`) > maxTitleW) title = title.slice(0, -1);
+      title = `${title.trimEnd()}\u2026`;
     }
+    doc.text(title, textX, 10.4);
 
-    if (hasBranding) {
-      doc.setFont('helvetica', 'normal');
-      doc.setFontSize(8);
-      doc.setTextColor(148, 163, 184);
-      doc.text(dateStr, pageW - margin, titleY, { align: 'right' });
-    }
+    // Right stack: doc type label, then date & currency 4.5mm below.
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(10);
+    doc.setTextColor(15, 23, 42);
+    doc.text(docLabel, pageW - margin, 7, { align: 'right' });
+    doc.setTextColor(30, 41, 59);
+    doc.text(dateLine, pageW - margin, 11.5, { align: 'right' });
+
+    // Divider 4mm under the header row with a short emerald accent on the left.
+    const dividerY = headerRowH + 4;
+    doc.setDrawColor(203, 213, 225);
+    doc.setLineWidth(0.4);
+    doc.line(margin, dividerY, pageW - margin, dividerY);
+    doc.setDrawColor(5, 150, 105);
+    doc.setLineWidth(1);
+    doc.line(margin, dividerY, margin + 18, dividerY);
 
     // Single-line subtle footer at the very bottom margin of every page.
     doc.setDrawColor(241, 245, 249);
@@ -160,10 +168,6 @@ function drawChrome(
     counter.page += 1;
     drawHeaderFooter(counter.page);
   });
-}
-
-function logoH(props: { width: number; height: number }, ratio: number): number {
-  return props.height * ratio;
 }
 
 export function summaryBox(
@@ -185,7 +189,7 @@ export function summaryBox(
   doc.setFontSize(7.5);
   doc.setTextColor(100, 116, 139);
   doc.text(title.toUpperCase(), x + 4, y + 6);
-  doc.setFontSize(12);
+  doc.setFontSize(11);
   doc.setTextColor(color[0], color[1], color[2]);
   doc.text(value, x + 4, y + 13);
 }
@@ -198,7 +202,6 @@ export interface PdfTableRow {
 
 export function summaryTable(doc: jsPDF, x: number, y: number, w: number, rows: PdfTableRow[]): number {
   const rh = 9;
-  doc.setFont('helvetica', 'normal');
   rows.forEach((row, i) => {
     const fillColor = i % 2 === 0 ? [248, 250, 252] : [255, 255, 255];
     doc.setFillColor(fillColor[0], fillColor[1], fillColor[2]);
@@ -206,13 +209,18 @@ export function summaryTable(doc: jsPDF, x: number, y: number, w: number, rows: 
     doc.setDrawColor(226, 232, 240);
     doc.setLineWidth(0.2);
     doc.rect(x, y + i * rh, w, rh, 'S');
-    const isBold = row.tone === 'bold' || row.tone === 'green' || row.tone === 'red';
-    doc.setFont('helvetica', isBold ? 'bold' : 'normal');
+    // Label: small normal ink. Value: crisp dark semi-bold; key total rows
+    // (tone bold/green/red) get a larger emphasis weight.
+    doc.setFont('helvetica', 'normal');
     doc.setFontSize(9);
-    if (row.tone === 'green') doc.setTextColor(5, 150, 105);
-    else if (row.tone === 'red') doc.setTextColor(220, 38, 38);
-    else doc.setTextColor(30, 41, 59);
+    doc.setTextColor(30, 41, 59);
     doc.text(row.label, x + 4, y + i * rh + 6);
+    const isTotal = row.tone === 'bold' || row.tone === 'green' || row.tone === 'red';
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(isTotal ? 11 : 10);
+    if (row.tone === 'green') doc.setTextColor(4, 120, 87);
+    else if (row.tone === 'red') doc.setTextColor(220, 38, 38);
+    else doc.setTextColor(15, 23, 42);
     doc.text(row.value, x + w - 4, y + i * rh + 6, { align: 'right' });
   });
   return y + rows.length * rh;
