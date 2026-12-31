@@ -1,4 +1,5 @@
 import { safeNumber, formatMoney, formatNumber } from '@/lib/format';
+import { AdvisoryNote } from './AdvisoryNote';
 
 interface NumFieldProps {
   id: string;
@@ -41,7 +42,7 @@ export function NumField({ id, label, value, onChange, symbol, placeholder, suff
           </span>
         )}
       </div>
-      {hint && <p className="text-xs text-muted">{hint}</p>}
+      {hint && <AdvisoryNote>{hint}</AdvisoryNote>}
     </div>
   );
 }

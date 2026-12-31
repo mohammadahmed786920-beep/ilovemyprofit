@@ -1,13 +1,17 @@
 import { useEffect, useMemo, useState } from 'react';
 import { motion } from 'framer-motion';
-import { Sparkles, Eraser, Download, MessageCircle, Copy, Check, Clock, AlertCircle, CalendarClock, RefreshCw } from 'lucide-react';
+import { Sparkles, Eraser, Download, MessageCircle, Copy, Check, Clock, AlertCircle, CalendarClock, RefreshCw, FileText } from 'lucide-react';
 import { useApp } from '@/context/AppContext';
 import { Card } from '@/components/Card';
 import { NumField, num } from './NumField';
+import { AdvisoryNote } from './AdvisoryNote';
+import { BrandBar, useBrandProfile } from './BrandBar';
 import { formatMoney, todayISO, formatDate } from '@/lib/format';
 import { generateInvoicePdf, type InvoiceReportData } from '@/lib/pdfInvoice';
 import { TEMPLATES, formatDayTxt, type FeeMode, type Stage } from '@/lib/reminderTemplates';
 import { downloadPdf, sharePdfFile, type PdfDownloadResult } from '@/lib/pdfShare';
+import { brandFileName } from '@/lib/pdfBrand';
+import { PdfPreviewModal } from './PdfPreviewModal';
 import { useToast } from '@/components/Toast';
 import { PdfDeliveryNotice } from './PdfDeliveryNotice';
 import { jsPDF } from 'jspdf';
@@ -41,7 +45,10 @@ export function InvoiceReminder({
   const { currency, addRecent } = useApp();
   const { showToast } = useToast();
   const [clientName, setClientName] = useState(presetSample ? 'Acme Trading Co.' : '');
-  const [senderName, setSenderName] = useState('');
+  const { brand, updateBrand } = useBrandProfile();
+  const [previewDoc, setPreviewDoc] = useState<jsPDF | null>(null);
+  const senderName = brand.businessName;
+
   const [amount, setAmount] = useState(presetSample ? '45000' : '');
   const [dueDate, setDueDate] = useState(() => {
     if (!presetSample) return '';
@@ -84,7 +91,6 @@ export function InvoiceReminder({
 
   const clearAll = () => {
     setClientName('');
-    setSenderName('');
     setAmount('');
     setDueDate('');
     setLateFeePct('0');
@@ -211,11 +217,15 @@ export function InvoiceReminder({
       showToast('Please enter an invoice amount and select a due date before downloading the PDF.', 'info');
       return;
     }
+    setPreviewDoc(buildDoc());
+  };
+
+  const handleDownloadFromPreview = () => {
     const doc = buildDoc();
-    const result = downloadPdf(doc, 'iLoveMyProfit-Payment-Reminder.pdf');
+    const result = downloadPdf(doc, brandFileName('Payment-Reminder'));
     setDownload(result);
     setNotice('PDF download started. If it did not appear, use the link below.');
-    showToast('Your PDF notice is downloading now.', 'success');
+    setPreviewDoc(null);
   };
 
   const handleWhatsApp = async () => {
@@ -226,7 +236,7 @@ export function InvoiceReminder({
     const doc = buildDoc();
     const result = await sharePdfFile(
       doc,
-      'iLoveMyProfit-Payment-Reminder.pdf',
+      brandFileName('Payment-Reminder'),
       whatsappMessage,
       { omitBrandingFooter: true }
     );
@@ -306,19 +316,7 @@ export function InvoiceReminder({
             />
           </div>
 
-          <div className="flex flex-col gap-1.5">
-            <label htmlFor="inv-sender" className="text-sm font-medium text-ink">
-              Your Name / Business Name <span className="text-xs font-normal text-muted">(optional)</span>
-            </label>
-            <input
-              id="inv-sender"
-              type="text"
-              value={senderName}
-              onChange={(e) => setSenderName(e.target.value)}
-              placeholder="e.g. Mohsin Traders"
-              className="rounded-xl border border-line bg-app px-3.5 py-2.5 text-sm font-semibold text-ink outline-none transition-colors duration-200 placeholder:font-normal placeholder:text-muted/70 focus:border-accent focus:ring-2 focus:ring-accent/20"
-            />
-          </div>
+          <BrandBar brand={brand} updateBrand={updateBrand} />
 
           <NumField
             id="inv-amount"
@@ -370,12 +368,11 @@ export function InvoiceReminder({
               </fieldset>
             </div>
             {stage !== 'overdue' && feeOn && (
-              <p className="flex items-start gap-1.5 rounded-lg bg-amber-500/10 px-3 py-2 text-xs font-medium leading-relaxed text-amber-700 dark:text-amber-400">
-                <Clock size={12} className="mt-0.5 shrink-0" aria-hidden="true" />
+              <AdvisoryNote>
                 {stage === 'today'
                   ? `Last day to pay — ${fee}% (${feeMode === 'perday' ? `${dailyStr}/day` : flatStr}) late fee starts tomorrow`
                   : `Note: ${fee}% (${feeMode === 'perday' ? `${dailyStr}/day` : flatStr}) late fee applies if unpaid after ${hasDue ? formatDate(dueDate) : 'the due date'}`}
-              </p>
+              </AdvisoryNote>
             )}
             {stage !== 'overdue' && !feeOn && hasDue && (
               <p className="flex items-center gap-1.5 rounded-lg bg-app px-3 py-2 text-xs font-medium text-muted">
@@ -494,6 +491,15 @@ export function InvoiceReminder({
             whileTap={{ scale: 0.97 }}
             type="button"
             onClick={handlePdf}
+            className="flex flex-1 items-center justify-center gap-2 rounded-xl border border-line bg-app px-4 py-3 text-sm font-semibold text-ink transition-all duration-200 hover:border-accent hover:text-accent"
+          >
+            <FileText size={16} aria-hidden="true" />
+            Preview PDF
+          </motion.button>
+          <motion.button
+            whileTap={{ scale: 0.97 }}
+            type="button"
+            onClick={handleDownloadFromPreview}
             className="flex flex-1 items-center justify-center gap-2 rounded-xl bg-accent px-4 py-3 text-sm font-semibold text-white transition-all duration-200 hover:brightness-110"
           >
             <Download size={16} aria-hidden="true" />
@@ -514,10 +520,18 @@ export function InvoiceReminder({
           <PdfDeliveryNotice
             message={notice}
             downloadUrl={download?.url ?? null}
-            filename={download?.filename ?? 'iLoveMyProfit-Payment-Reminder.pdf'}
+            filename={download?.filename ?? brandFileName('Payment-Reminder')}
           />
         )}
       </Card>
+
+      {previewDoc && (
+        <PdfPreviewModal
+          doc={previewDoc}
+          filename={brandFileName('Payment-Reminder')}
+          onClose={() => setPreviewDoc(null)}
+        />
+      )}
     </div>
   );
 }

@@ -647,9 +647,7 @@ export const SEMANTIC_ROUTES: SemanticPageRoute[] = [
   },
   {
     path: '/upwork-hourly-rate-calculator',
-    kind: 'profit',
-    presetPlatform: 'Upwork',
-    presetFee: 10,
+    kind: 'upwork-hourly',
     title: 'Upwork Hourly Rate & Net Take-Home Pay Calculator (2027) | iLoveMyProfit',
     description:
       'Free Upwork hourly rate calculator for 2027. Upwork takes a 10% freelancer fee — enter your rate and costs to see your real take-home pay per hour and reverse-price any target net income.',
@@ -821,6 +819,142 @@ export const SEMANTIC_ROUTES: SemanticPageRoute[] = [
       {
         q: 'Does break-even ROAS include platform fees?',
         a: 'It should. Payment processing and platform fees are part of cost per order, so include them before dividing — otherwise your break-even ROAS will look better than it really is.',
+      },
+    ],
+  },
+  {
+    path: '/stripe-paypal-fee-calculator',
+    kind: 'stripe-paypal',
+    title: 'Stripe & PayPal Fee Calculator (2027) — Forward & Reverse Fee Tool | iLoveMyProfit',
+    description:
+      'Calculate exact Stripe and PayPal transaction fees, international cross-border cuts, and reverse billing amounts so you receive your full target payout.',
+    h1: 'Stripe & PayPal Fee Calculator (2027) — Forward & Reverse Fee Tool',
+    intro:
+      'Stripe and PayPal both publish a headline rate, but the amount that actually leaves each transaction depends on the fixed fee, whether the payment is domestic or international, and how small your typical order is. This calculator handles both directions: find the net you keep from a charge you have already quoted, or work backwards from the payout you want and see the exact amount to bill the client.',
+    sections: [
+      {
+        h2: 'Forward vs reverse: why the direction of the math matters',
+        paragraphs: [
+          'Forward mode answers the question most people ask after the money has already moved: a client pays $1,000 through PayPal domestic, the fee is 2.99% plus $0.49, and $966.61 arrives in your account. That is useful for reconciliation, but it is after the fact. Reverse mode flips the question: you decide you need exactly $1,000 in hand, and the calculator tells you to bill $1,030.79 so that fees land on the client side rather than yours.',
+          'The reverse calculation matters because absorbing fees silently is one of the most common ways small businesses leak margin. A service quoted at $950 net of fees costs you $30 you never budgeted for. Use reverse mode whenever you are writing a new quote or invoice, and forward mode when you are checking a payout against a statement. Both use the same editable fee inputs, so you can model custom structures — nonprofits, micropayments, or a negotiated enterprise rate — by typing any percentage and fixed fee.',
+        ],
+      },
+      {
+        h2: 'Domestic vs international: the cross-border premium',
+        paragraphs: [
+          'The gap between domestic and international pricing is large on both platforms. Stripe domestic card processing runs about 2.9% plus $0.30, while international cards add roughly 1.5 percentage points plus a possible currency-conversion charge, taking it to around 4.4% plus $0.30. PayPal domestic sits at about 2.99% plus $0.49, with international transactions near 4.49% plus $0.49. On a $500 invoice the difference between the domestic and international rate is over $8 — real money if half your clients are overseas.',
+          'International work also exposes you to [currency conversion spreads] that neither calculator here models directly, so if you regularly bill across borders, compare the payout you would get through [Payoneer or Wise] before accepting a client\'s currency. For recurring work where invoices slip, pair your fee math with a [payment reminder workflow] so late payments never compound the fee problem.',
+        ],
+      },
+    ],
+    workedExample: {
+      title: 'A $1,000 international invoice through Stripe',
+      paragraphs: [
+        'You quote an overseas client $1,000 and they pay by an international card. Stripe international runs about 4.4% plus $0.30. The percentage takes $44.00, the fixed fee adds $0.30, and total fees are $44.30 — leaving you $955.70, an effective rate of 4.43%.',
+        'Now run it in reverse: you decide $1,000 is the number you need in hand. Because the percentage applies to the total charge, the calculator divides your target plus the fixed fee by 0.956 and tells you to bill $1,046.76 — Stripe takes about $46.76 and you net $1,000. That $46.76 difference between quoting $1,000 and quoting $1,046.76 is your fee recovery — multiply it by your invoices per year and it becomes a meaningful line in your revenue.',
+      ],
+      calculation:
+        'Forward: $1,000 × 4.4% = $44.00 + $0.30 = $44.30 fee → net $955.70 (4.43% effective). Reverse: ($1,000 + $0.30) ÷ (1 − 0.044) = $1,046.76 to charge → net $1,000.',
+      takeaway:
+        'On international invoices the fixed fee is trivial but the percentage is not. Use reverse mode when you quote so the client\'s payment choice — domestic or international card — never decides your margin for you.',
+    },
+    tableCaption: '2027 Stripe and PayPal fee comparison on a $1,000 transaction',
+    tableHead: ['Processor', 'Rate / basis', 'On a $1,000 transaction'],
+    tableRows: [
+      ['Stripe Domestic', '2.9% + $0.30', '$29.30 fee → $970.70 net'],
+      ['Stripe International', '4.4% + $0.30', '$44.30 fee → $955.70 net'],
+      ['PayPal Domestic', '2.99% + $0.49', '$30.39 fee → $969.61 net'],
+      ['PayPal International', '4.49% + $0.49', '$45.39 fee → $954.61 net'],
+      ['Reverse example (Stripe Intl)', 'Target net $1,000', 'Charge $1,046.76'],
+    ],
+    faqs: [
+      {
+        q: 'How do I calculate the exact Stripe or PayPal fee on a payment?',
+        a: 'Multiply the transaction amount by the percentage rate, then add the fixed per-transaction fee. Stripe domestic is 2.9% plus $0.30, Stripe international about 4.4% plus $0.30, PayPal domestic 2.99% plus $0.49, and PayPal international about 4.49% plus $0.49. The calculator above applies these presets automatically and lets you edit both numbers for custom rates.',
+      },
+      {
+        q: 'What does "reverse fee calculation" mean?',
+        a: 'Reverse mode starts from the net amount you want to receive and works backwards to the amount you must charge. Because the fee percentage applies to the total charge, not your net, the formula is (net + fixed fee) ÷ (1 − rate). It is the correct way to quote fees back to clients instead of absorbing them.',
+      },
+      {
+        q: 'Why is the international rate so much higher than domestic?',
+        a: 'International cards carry higher interchange costs and often a cross-border surcharge, which Stripe and PayPal pass through at roughly 1.5 percentage points above their domestic rates. Currency conversion, if the payer\'s currency differs from yours, is charged separately on top.',
+      },
+      {
+        q: 'Can I pass Stripe or PayPal fees to clients legally?',
+        a: 'In many jurisdictions yes, but rules differ — some US states and some countries restrict surcharging card payments. A common compliant alternative is quoting a single price that already builds in processing costs, which is exactly what reverse mode calculates.',
+      },
+      {
+        q: 'Do these calculators include currency conversion costs?',
+        a: 'No. The rates here model the transaction fee only. If a payment is settled in a different currency than your account, Stripe and PayPal each add a conversion spread — typically 1–2% — so check your statement and add that percentage into the editable fee field for a true picture.',
+      },
+    ],
+  },
+  {
+    path: '/payoneer-wise-fee-calculator',
+    kind: 'payoneer-wise',
+    title: 'Payoneer & Wise Fee Calculator for Freelancers (2027) — Compare Payouts | iLoveMyProfit',
+    description:
+      'Compare how much you actually receive in PKR, INR, PHP, or EUR when withdrawing freelance earnings via Payoneer vs. Wise.',
+    h1: 'Payoneer & Wise Fee Calculator for Freelancers (2027) — Compare Payouts',
+    intro:
+      'For a freelancer billing in dollars and spending in rupees, the withdrawal method is not a detail — it is a line item. Payoneer and Wise both move money from a client or platform to your local bank, but they charge in different places: Payoneer takes an FX markup on the exchange, Wise charges a transparent transfer fee close to the mid-market rate. On a $1,000 withdrawal the gap can buy a week of groceries. This calculator puts both payouts side by side so you choose with numbers.',
+    sections: [
+      {
+        h2: 'How Payoneer and Wise charge differently',
+        paragraphs: [
+          'Payoneer\'s cost is mostly inside the exchange rate: a markup of roughly 2.5% on top of the mid-market rate when you withdraw to a local bank in a different currency. Wise charges a visible transfer fee — commonly under 1% for major corridors — and converts at or very near the mid-market rate. That structural difference means the gap between them grows with the size of your withdrawal, because Payoneer\'s percentage eats proportionally while Wise\'s fee stays flat.',
+          'The right comparison depends on your corridor. For USD to PKR, the mid-market rate in this calculator defaults to 278, and a 2.5% markup costs 695 rupees per $1,000 withdrawn; Wise at 0.8% costs about 2,224 rupees less overall. But rates move — edit the mid-market rate to match a live quote before you decide, and edit both fee fields if your accounts have negotiated different pricing.',
+        ],
+      },
+      {
+        h2: 'Timing, batching, and the costs after conversion',
+        paragraphs: [
+          'Beyond the headline rates, both services can carry fixed withdrawal charges depending on country and receiving method, and your own bank may take a slice on incoming international transfers. Batch withdrawals monthly instead of per-project to amortize fixed costs, and check whether Wise or Payoneer offers a local receiving account in your main client\'s country — receiving locally in USD or EUR before converting is often cheaper than a direct SWIFT-style transfer.',
+          'Freelancers paid through platforms should also model the platform\'s own fees first. Upwork and Fiverr take their cut before the money ever reaches Payoneer or Wise, so total take-home is the product of every layer. Once you know your true net per contract, you can price with the same reverse logic used for [Stripe and PayPal fees] and protect your target income. For the platform layer itself, see the [Upwork fee breakdown] and the [Fiverr 20% commission guide], and if clients pay you directly on invoices, keep a [late-fee reminder workflow] ready.',
+        ],
+      },
+    ],
+    workedExample: {
+      title: 'Withdrawing $1,000 USD to PKR',
+      paragraphs: [
+        'You withdraw $1,000 earned on freelance projects, converting to Pakistani rupees at a mid-market rate of 278. The full mid-market value is Rs 278,000. Payoneer applies its roughly 2.5% FX markup on conversion, taking about Rs 6,950, so about Rs 271,050 lands in your bank. Wise, with a 0.8% transfer fee at the mid-market rate, deducts about $8 before conversion, delivering roughly Rs 275,776.',
+        'The difference is about Rs 4,726 on this single withdrawal. A freelancer withdrawing $1,000 twice a month gives up roughly Rs 113,000 a year by choosing the more expensive rail — enough to fund software subscriptions, a co-working desk, or a tax set-aside.',
+      ],
+      calculation:
+        'Mid-market: $1,000 × 278 = Rs 278,000. Payoneer: Rs 278,000 × (1 − 2.5%) ≈ Rs 271,050. Wise: $1,000 × (1 − 0.8%) × 278 ≈ Rs 275,776. Saved with Wise ≈ Rs 4,726 per $1,000 withdrawal.',
+      takeaway:
+        'The percentage-based markup is the number to attack. Check the live mid-market rate before each withdrawal, batch transfers to cut fixed costs, and re-run this comparison whenever your corridor or amounts change.',
+    },
+    tableCaption: '2027 Payoneer vs Wise payout on a $1,000 USD withdrawal to PKR',
+    tableHead: ['Cost line', 'Payoneer', 'Wise'],
+    tableRows: [
+      ['Transfer fee', 'Varies by corridor', '0.8% of amount'],
+      ['FX margin', '2.5% above mid-market', '≈ 0% (mid-market rate)'],
+      ['Fee on $1,000 → PKR', '≈ Rs 6,950', '≈ Rs 2,224'],
+      ['Net local payout', '≈ Rs 271,050', '≈ Rs 275,776'],
+      ['Saved with Wise', '—', '≈ Rs 4,726'],
+    ],
+    faqs: [
+      {
+        q: 'Which is cheaper for freelance withdrawals, Payoneer or Wise?',
+        a: 'For most corridors Wise delivers more of the mid-market rate because its fees are transparent and low, while Payoneer\'s FX markup typically runs around 2.5%. Run your exact amount, currency pair and the live mid-market rate through the calculator before deciding — large withdrawals amplify the percentage gap.',
+      },
+      {
+        q: 'What is the mid-market exchange rate?',
+        a: 'It is the midpoint between what buyers and sellers are quoting on global currency markets — the "real" rate you see on financial sites. It is the fair benchmark to compare against: both Payoneer and Wise convert close to it, but Payoneer adds a markup while Wise charges a separate fee.',
+      },
+      {
+        q: 'Does the 2.5% Payoneer markup apply to every withdrawal?',
+        a: 'It applies when you withdraw to a local bank in a currency different from the account balance. If you can bill clients who pay into a local receiving account and spend in the same currency, no conversion happens and the markup never applies.',
+      },
+      {
+        q: 'How do I get more of my money when withdrawing from Upwork or Fiverr?',
+        a: 'Cut the layers one at a time: the platform fee first with correct pricing, then the withdrawal rail by choosing Payoneer or Wise deliberately, then conversion timing by batching withdrawals. Each layer you remove is permanent savings on every future payout.',
+      },
+      {
+        q: 'Are there fixed fees on top of the percentages?',
+        a: 'Depending on your country and receiving method, both services may add small fixed charges — for instance on currency withdrawal to certain banks. These matter more on small, frequent transfers; batching monthly keeps their share minimal.',
       },
     ],
   },

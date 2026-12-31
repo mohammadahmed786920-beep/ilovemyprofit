@@ -1,7 +1,7 @@
 import { Link } from 'react-router-dom';
 import { Mail, Heart } from 'lucide-react';
 import { LogoMark } from '@/components/Logo';
-import { TOOL_ROUTES, PLATFORM_ROUTES, SEMANTIC_ROUTES } from '@/lib/seoRoutes';
+import { TOOL_ROUTES } from '@/lib/seoRoutes';
 
 const toolsLinks = [
   ...TOOL_ROUTES.map((t) => ({ to: t.path, label: t.name })),
@@ -16,9 +16,25 @@ const companyLinks = [
   { to: '/disclosure', label: 'Affiliate Disclosure' },
 ];
 
-const calculatorLinks = [
-  ...PLATFORM_ROUTES.map((p) => ({ to: p.path, label: `${p.platformName} Profit Calculator` })),
-  ...SEMANTIC_ROUTES.map((s) => ({ to: s.path, label: s.h1.split(' (')[0] })),
+const ecommerceLinks = [
+  { to: '/shopify-profit-calculator', label: 'Shopify Profit Calculator' },
+  { to: '/amazon-fba-profit-calculator', label: 'Amazon FBA Profit Calculator' },
+  { to: '/ebay-profit-calculator', label: 'eBay Profit Calculator' },
+  { to: '/etsy-profit-calculator', label: 'Etsy Profit Calculator' },
+  { to: '/tiktok-shop-profit-calculator', label: 'TikTok Shop Profit Calculator' },
+  { to: '/daraz-profit-calculator', label: 'Daraz Profit Calculator' },
+  { to: '/etsy-offsite-ads-profit-calculator', label: 'Etsy Offsite Ads' },
+  { to: '/amazon-fba-roi-calculator', label: 'Amazon FBA ROI' },
+  { to: '/ecommerce-break-even-roas-calculator', label: 'Break-Even ROAS' },
+];
+
+const freelanceLinks = [
+  { to: '/upwork-fee-calculator', label: 'Upwork Fee' },
+  { to: '/fiverr-fee-calculator', label: 'Fiverr Fee' },
+  { to: '/upwork-hourly-rate-calculator', label: 'Upwork Hourly Rate' },
+  { to: '/late-fee-calculator-invoices', label: 'Invoice Late Fee' },
+  { to: '/stripe-paypal-fee-calculator', label: 'Stripe & PayPal Fee' },
+  { to: '/payoneer-wise-fee-calculator', label: 'Payoneer & Wise Fee' },
 ];
 
 const linkClass = 'text-sm text-muted transition-colors hover:text-accent';
@@ -28,7 +44,7 @@ export function Footer() {
   return (
     <footer className="border-t border-line bg-card transition-colors duration-300">
       <div className="mx-auto max-w-7xl px-4 py-10">
-        <div className="grid grid-cols-1 gap-8 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="grid grid-cols-1 gap-8 sm:grid-cols-2 lg:grid-cols-5">
           <div className="flex flex-col items-center gap-2 text-center sm:items-start sm:text-left">
             <div className="flex items-center gap-2">
               <LogoMark size={26} />
@@ -52,10 +68,23 @@ export function Footer() {
             </ul>
           </nav>
 
-          <nav aria-label="Popular calculators" className="flex flex-col items-center gap-3 sm:items-start">
-            <h3 className="text-xs font-bold uppercase tracking-wider text-ink">Popular Calculators</h3>
+          <nav aria-label="E-commerce calculators" className="flex flex-col items-center gap-3 sm:items-start">
+            <h3 className="text-xs font-bold uppercase tracking-wider text-ink">E-Commerce Calculators</h3>
             <ul className="flex flex-col items-center gap-1.5 sm:items-start">
-              {calculatorLinks.map((l) => (
+              {ecommerceLinks.map((l) => (
+                <li key={l.to}>
+                  <Link to={l.to} className={compactLinkClass}>
+                    {l.label}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </nav>
+
+          <nav aria-label="Freelance and payment calculators" className="flex flex-col items-center gap-3 sm:items-start">
+            <h3 className="text-xs font-bold uppercase tracking-wider text-ink">Freelance &amp; Payments</h3>
+            <ul className="flex flex-col items-center gap-1.5 sm:items-start">
+              {freelanceLinks.map((l) => (
                 <li key={l.to}>
                   <Link to={l.to} className={compactLinkClass}>
                     {l.label}

@@ -100,7 +100,9 @@ export default function PlatformCalculatorPage({ route }: { route: PlatformRoute
 
         <article aria-label={`${route.platformName} fee guide`} className="mx-auto max-w-3xl px-4 py-12">
           <h2 className="text-2xl font-bold text-ink sm:text-3xl">
-            {route.platformName} Fees: What Sellers Actually Pay
+            {route.platformName === 'Upwork'
+              ? 'Upwork Fees: What Freelancers Actually Pay'
+              : `${route.platformName} Fees: What Sellers Actually Pay`}
           </h2>
           <p className="mt-4 text-sm leading-relaxed text-muted sm:text-base">{route.intro}</p>
 

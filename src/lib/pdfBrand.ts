@@ -1,10 +1,8 @@
-import { LogoMark } from '@/components/Logo';
 import { formatMoney, formatNumber } from '@/lib/format';
+import { loadBrandProfile } from '@/lib/brandProfile';
 import type { Currency } from '@/context/AppContext';
 
-const BRAND_TAGLINE = 'Generated free at iLoveMyProfit.com — Calculate Profit, Break-Even & Invoices in Seconds';
-
-const BRAND_URL = 'iLoveMyProfit.com';
+const FOOTER_LINE = 'Generated via iLoveMyProfit.com';
 
 interface PageCounter {
   page: number;
@@ -62,19 +60,16 @@ export function buildPdf(
   let y = headerH + 8;
   const result = bodyFn(ctx);
   counter.total = counter.page;
-  // Redraw footers with correct total: we stamped "Page X of ?" already, so we
-  // stamp again only if total differs from page (multi-page). Simpler: draw footer
-  // text during body when we know total; here we just re-draw the page numbers.
+  // Multi-page: footers were stamped before the total was known, so repaint
+  // the "Page X of Y" area on every page now that the count is final.
   if (counter.total > 1) {
-    // iterate pages to fix the footer page numbers
     for (let p = 1; p <= counter.total; p++) {
       doc.setPage(p);
-      // overwrite old footer page text area with white/bg then draw correct
       doc.setFillColor(255, 255, 255);
       doc.rect(margin, pageH - footerH + 4, pageW - margin * 2, 6, 'F');
       doc.setFontSize(8);
-      doc.setTextColor(100, 116, 139);
-      doc.text(`${BRAND_TAGLINE}`, pageW / 2, pageH - footerH + 9, { align: 'center' });
+      doc.setTextColor(148, 163, 184);
+      doc.text(FOOTER_LINE, pageW / 2, pageH - footerH + 9, { align: 'center' });
       doc.text(`Page ${p} of ${counter.total}`, pageW - margin, pageH - footerH + 9, {
         align: 'right',
       });
@@ -95,38 +90,69 @@ function drawChrome(
   dateStr: string,
   counter: PageCounter
 ) {
-  const drawHeaderFooter = (pageNum: number) => {
-    // Header background
-    doc.setFillColor(11, 17, 32);
-    doc.rect(0, 0, pageW, headerH, 'F');
-    // Accent stripe
-    doc.setFillColor(5, 150, 105);
-    doc.rect(0, headerH - 1.2, pageW, 1.2, 'F');
-    // Logo heart
-    drawHeartLogo(doc, margin, 5, 16);
-    // Brand + title
-    doc.setTextColor(255, 255, 255);
-    doc.setFont('helvetica', 'bold');
-    doc.setFontSize(12);
-    doc.text(BRAND_URL, margin + 20, 11);
-    doc.setFont('helvetica', 'normal');
-    doc.setFontSize(8.5);
-    doc.setTextColor(203, 213, 225);
-    doc.text(`${reportTitle}  |  ${dateStr}  |  ${currency.code}`, margin + 20, 18.5);
-    // Right side "free tool" tag
-    doc.setFontSize(8);
-    doc.setTextColor(16, 185, 129);
-    doc.text('Free Business Toolkit', pageW - margin, 11, { align: 'right' });
+  const brand = loadBrandProfile();
+  const logoDataUrl = brand.logoDataUrl;
+  const businessName = brand.businessName.trim();
+  const hasBranding = Boolean(logoDataUrl || businessName);
 
-    // Footer line
-    doc.setDrawColor(203, 213, 225);
+  const drawHeaderFooter = (pageNum: number) => {
+    // Minimalist white header — no dark bar, no site branding at the top.
+    doc.setFillColor(255, 255, 255);
+    doc.rect(0, 0, pageW, headerH, 'F');
+    doc.setDrawColor(226, 232, 240);
+    doc.setLineWidth(0.4);
+    doc.line(margin, headerH - 0.5, pageW - margin, headerH - 0.5);
+
+    let textX = margin;
+    const titleY = businessName || logoDataUrl ? 12.5 : 11.5;
+    const metaY = businessName || logoDataUrl ? 19.5 : 18.5;
+
+    if (logoDataUrl) {
+      const props = doc.getImageProperties(logoDataUrl);
+      const maxLogoW = 36;
+      const maxLogoH = 13;
+      const ratio = Math.min(maxLogoW / props.width, maxLogoH / props.height, 1);
+      const logoW = props.width * ratio;
+      doc.addImage(logoDataUrl, 'PNG', margin, (headerH - logoH(props, ratio)) / 2, logoW, props.height * ratio, undefined, 'FAST');
+      textX = margin + logoW + 5;
+    }
+
+    if (hasBranding) {
+      doc.setTextColor(15, 23, 42);
+      doc.setFont('helvetica', 'bold');
+      doc.setFontSize(11);
+      doc.text(businessName || reportTitle, textX, titleY);
+      doc.setFont('helvetica', 'normal');
+      doc.setFontSize(8.5);
+      doc.setTextColor(100, 116, 139);
+      doc.text(businessName ? reportTitle : `${reportTitle}  |  ${currency.code}`, textX, metaY);
+    } else {
+      doc.setTextColor(15, 23, 42);
+      doc.setFont('helvetica', 'bold');
+      doc.setFontSize(12);
+      doc.text(reportTitle, textX, titleY);
+      doc.setFont('helvetica', 'normal');
+      doc.setFontSize(8.5);
+      doc.setTextColor(100, 116, 139);
+      doc.text(`${dateStr}  |  ${currency.code}`, textX, metaY);
+    }
+
+    if (hasBranding) {
+      doc.setFont('helvetica', 'normal');
+      doc.setFontSize(8);
+      doc.setTextColor(148, 163, 184);
+      doc.text(dateStr, pageW - margin, titleY, { align: 'right' });
+    }
+
+    // Single-line subtle footer at the very bottom margin of every page.
+    doc.setDrawColor(241, 245, 249);
     doc.setLineWidth(0.3);
     doc.line(margin, pageH - footerH, pageW - margin, pageH - footerH);
     doc.setFont('helvetica', 'normal');
-    doc.setFontSize(8);
-    doc.setTextColor(100, 116, 139);
-    doc.text(BRAND_TAGLINE, pageW / 2, pageH - footerH + 9, { align: 'center' });
-    doc.text(`Page ${pageNum}`, pageW - margin, pageH - footerH + 9, { align: 'right' });
+    doc.setFontSize(7.5);
+    doc.setTextColor(148, 163, 184);
+    doc.text(FOOTER_LINE, pageW / 2, pageH - footerH + 8, { align: 'center' });
+    doc.text(`Page ${pageNum}`, pageW - margin, pageH - footerH + 8, { align: 'right' });
   };
 
   drawHeaderFooter(1);
@@ -136,18 +162,8 @@ function drawChrome(
   });
 }
 
-function drawHeartLogo(doc: jsPDF, x: number, y: number, size: number) {
-  const s = size / 24;
-  // Draw a simplified heart with a rising chart line.
-  doc.setFillColor(16, 185, 129);
-  doc.circle(x + 5 * s, y + 6 * s, 4.5 * s, 'F');
-  doc.circle(x + 13 * s, y + 6 * s, 4.5 * s, 'F');
-  doc.triangle(x + 1.2 * s, y + 9 * s, x + 16.8 * s, y + 9 * s, x + 9 * s, y + 19 * s, 'F');
-  // White accent line (chart tick)
-  doc.setDrawColor(255, 255, 255);
-  doc.setLineWidth(1.6 * s);
-  doc.line(x + 5 * s, y + 12 * s, x + 9 * s, y + 8 * s);
-  doc.line(x + 9 * s, y + 8 * s, x + 13 * s, y + 11 * s);
+function logoH(props: { width: number; height: number }, ratio: number): number {
+  return props.height * ratio;
 }
 
 export function summaryBox(
@@ -219,4 +235,16 @@ export function money(v: number, symbol: string): string {
 
 export function count(v: number): string {
   return formatNumber(v);
+}
+
+/** File name without any site prefix: "[BusinessName]-Type.pdf" when a name is
+ *  saved, otherwise just "Type.pdf" (e.g. "Profit-Report.pdf"). */
+export function brandFileName(docType: string): string {
+  const { businessName } = loadBrandProfile();
+  const name = businessName
+    .trim()
+    .replace(/[^a-z0-9]+/gi, '-')
+    .replace(/^-+|-+$/g, '')
+    .slice(0, 40);
+  return name ? `${name}-${docType}.pdf` : `${docType}.pdf`;
 }

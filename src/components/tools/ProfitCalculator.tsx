@@ -10,18 +10,23 @@ import {
   TrendingDown,
   Percent,
   RotateCcw,
+  FileText,
 } from 'lucide-react';
 import { useApp } from '@/context/AppContext';
 import { Card } from '@/components/Card';
 import { StackedBar } from '@/components/StackedBar';
 import { AnimatedNumber } from '@/components/AnimatedNumber';
 import { NumField, num, fmt } from './NumField';
+import { AdvisoryNote } from './AdvisoryNote';
 import { PlatformSelect } from './PlatformSelect';
 import { DEFAULT_PLATFORM, ALL_PLATFORMS, type Platform } from '@/lib/platforms';
 import { PLATFORM_ROUTES } from '@/lib/seoRoutes';
 import { formatMoney } from '@/lib/format';
 import { generateProfitPdf } from '@/lib/pdfProfit';
 import { downloadPdf, sharePdfFile, type PdfDownloadResult } from '@/lib/pdfShare';
+import { brandFileName } from '@/lib/pdfBrand';
+import { BrandBar, useBrandProfile } from './BrandBar';
+import { PdfPreviewModal } from './PdfPreviewModal';
 import { useToast } from '@/components/Toast';
 import { PdfDeliveryNotice } from './PdfDeliveryNotice';
 import { jsPDF } from 'jspdf';
@@ -79,6 +84,8 @@ export function ProfitCalculator({
     setAdCost('0');
   };
 
+  const isFreelance = platform?.name === 'Upwork' || platform?.name === 'Fiverr';
+
   const p = num(price);
   const c = num(cost);
   const f = num(feePct);
@@ -131,17 +138,22 @@ export function ProfitCalculator({
 
   const handlePdf = () => {
     const doc = buildDoc();
-    const result = downloadPdf(doc, 'iLoveMyProfit-Report.pdf');
+    setPreviewDoc(doc);
+  };
+
+  const handleDownloadFromPreview = () => {
+    const doc = buildDoc();
+    const result = downloadPdf(doc, brandFileName('Report'));
     setDownload(result);
     setNotice('PDF download started. If it did not appear, use the link below.');
-    showToast('Your PDF report is downloading now.', 'success');
+    setPreviewDoc(null);
   };
 
   const handleWhatsApp = async () => {
     const doc = buildDoc();
     const result = await sharePdfFile(
       doc,
-      'iLoveMyProfit-Report.pdf',
+      brandFileName('Report'),
       whatsappMessage
     );
     if (result.status === 'downloaded') {
@@ -151,6 +163,9 @@ export function ProfitCalculator({
       setTimeout(() => setNotice(null), 6000);
     }
   };
+
+  const { brand, updateBrand } = useBrandProfile();
+  const [previewDoc, setPreviewDoc] = useState<jsPDF | null>(null);
 
   return (
     <div className="grid gap-5 lg:grid-cols-2">
@@ -178,12 +193,16 @@ export function ProfitCalculator({
           </div>
         </div>
 
+        <div className="mb-4">
+          <BrandBar brand={brand} updateBrand={updateBrand} />
+        </div>
+
         <div className="flex flex-col gap-4">
           <PlatformSelect selected={platform} onSelect={onSelectPlatform} />
 
           <NumField
             id="profit-price"
-            label="Selling Price"
+            label={isFreelance ? 'Project / Gig Price' : 'Selling Price'}
             value={price}
             onChange={setPrice}
             symbol={currency.symbol}
@@ -191,7 +210,7 @@ export function ProfitCalculator({
           />
           <NumField
             id="profit-cost"
-            label="Product / Making Cost"
+            label={isFreelance ? 'Contractor / Software Cost (optional)' : 'Product / Making Cost'}
             value={cost}
             onChange={setCost}
             symbol={currency.symbol}
@@ -229,15 +248,15 @@ export function ProfitCalculator({
                 %
               </span>
             </div>
-            <p className="mt-1.5 text-xs text-muted">
+            <AdvisoryNote>
               {platform
                 ? `Standard ${platform.name} fee: ~${platform.fee}%. Adjust freely — this box is always editable.`
                 : 'Pick a platform above to auto-fill its standard fee, or type your own.'}
-            </p>
+            </AdvisoryNote>
           </div>
           <NumField
             id="profit-ad"
-            label="Ad / Delivery Cost (optional)"
+            label={isFreelance ? 'Connects / Promotion Cost (optional)' : 'Ad / Delivery Cost (optional)'}
             value={adCost}
             onChange={setAdCost}
             symbol={currency.symbol}
@@ -260,7 +279,7 @@ export function ProfitCalculator({
             ) : (
               <TrendingDown size={18} className="text-red-500" aria-hidden="true" />
             )}
-            <span className="text-xs font-semibold uppercase tracking-wide text-muted">Net Profit</span>
+            <span className="text-xs font-semibold uppercase tracking-wide text-muted">{isFreelance ? 'Net Take-Home Pay' : 'Net Profit'}</span>
           </div>
           <AnimatedNumber
             value={netProfit}
@@ -275,7 +294,7 @@ export function ProfitCalculator({
             }`}
           >
             <Percent size={11} aria-hidden="true" />
-            {margin.toFixed(1)}% Profit Margin
+            {margin.toFixed(1)}% {isFreelance ? 'Net Take-Home' : 'Profit Margin'}
           </span>
         </div>
 
@@ -315,6 +334,15 @@ export function ProfitCalculator({
             whileTap={{ scale: 0.97 }}
             type="button"
             onClick={handlePdf}
+            className="flex flex-1 items-center justify-center gap-2 rounded-xl border border-line bg-app px-4 py-3 text-sm font-semibold text-ink transition-all duration-200 hover:border-accent hover:text-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+          >
+            <FileText size={16} aria-hidden="true" />
+            Preview / Download PDF
+          </motion.button>
+          <motion.button
+            whileTap={{ scale: 0.97 }}
+            type="button"
+            onClick={handleDownloadFromPreview}
             className="flex flex-1 items-center justify-center gap-2 rounded-xl bg-accent px-4 py-3 text-sm font-semibold text-white transition-all duration-200 hover:brightness-110 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
           >
             <Download size={16} aria-hidden="true" />
@@ -335,10 +363,18 @@ export function ProfitCalculator({
           <PdfDeliveryNotice
             message={notice}
             downloadUrl={download?.url ?? null}
-            filename={download?.filename ?? 'iLoveMyProfit-Report.pdf'}
+            filename={download?.filename ?? brandFileName('Report')}
           />
         )}
       </Card>
+
+      {previewDoc && (
+        <PdfPreviewModal
+          doc={previewDoc}
+          filename={brandFileName('Report')}
+          onClose={() => setPreviewDoc(null)}
+        />
+      )}
     </div>
   );
 }

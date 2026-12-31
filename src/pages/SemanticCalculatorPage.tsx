@@ -9,6 +9,9 @@ import { AffiliateDirectory } from '@/components/AffiliateShowcase';
 import { ProfitCalculator } from '@/components/tools/ProfitCalculator';
 import { BreakEvenCalculator } from '@/components/tools/BreakEvenCalculator';
 import { InvoiceReminder } from '@/components/tools/InvoiceReminder';
+import { StripePaypalCalculator } from '@/components/tools/StripePaypalCalculator';
+import { PayoneerWiseCalculator } from '@/components/tools/PayoneerWiseCalculator';
+import { UpworkHourlyCalculator } from '@/components/tools/UpworkHourlyCalculator';
 import { Faq, type FaqItem } from '@/components/Faq';
 
 export interface WorkedExample {
@@ -20,7 +23,7 @@ export interface WorkedExample {
 
 export interface SemanticPageRoute {
   path: string;
-  kind: 'profit' | 'breakeven' | 'invoice';
+  kind: 'profit' | 'breakeven' | 'invoice' | 'stripe-paypal' | 'payoneer-wise' | 'upwork-hourly';
   title: string;
   description: string;
   h1: string;
@@ -41,6 +44,18 @@ export interface SemanticPageRoute {
   tableHead: string[];
   tableRows: string[][];
   faqs: FaqItem[];
+}
+
+function breadcrumbJsonLd(route: SemanticPageRoute) {
+  return {
+    '@context': 'https://schema.org',
+    '@type': 'BreadcrumbList',
+    itemListElement: [
+      { '@type': 'ListItem', position: 1, name: 'Home', item: 'https://ilovemyprofit.com/' },
+      { '@type': 'ListItem', position: 2, name: 'Calculators', item: 'https://ilovemyprofit.com/guides' },
+      { '@type': 'ListItem', position: 3, name: route.h1, item: `https://ilovemyprofit.com${route.path}` },
+    ],
+  };
 }
 
 function faqJsonLd(faqs: FaqItem[]) {
@@ -94,7 +109,7 @@ export default function SemanticCalculatorPage({ route }: { route: SemanticPageR
     const script = document.createElement('script');
     script.type = 'application/ld+json';
     script.id = 'ilmp-jsonld';
-    script.text = JSON.stringify([appJsonLd(route), faqJsonLd(route.faqs)]);
+    script.text = JSON.stringify([appJsonLd(route), faqJsonLd(route.faqs), breadcrumbJsonLd(route)]);
     document.head.appendChild(script);
 
     return () => {
@@ -107,6 +122,14 @@ export default function SemanticCalculatorPage({ route }: { route: SemanticPageR
       <ProfitCalculator presetPlatform={route.presetPlatform} presetFee={route.presetFee} />
     ) : route.kind === 'breakeven' ? (
       <BreakEvenCalculator presetFixed={route.presetFixed} presetPrice={route.presetPrice} presetCost={route.presetCost} />
+    ) : route.kind === 'invoice' ? (
+      <InvoiceReminder presetLateFee={route.presetLateFee} presetSample={route.presetSample} />
+    ) : route.kind === 'upwork-hourly' ? (
+      <UpworkHourlyCalculator />
+    ) : route.kind === 'stripe-paypal' ? (
+      <StripePaypalCalculator />
+    ) : route.kind === 'payoneer-wise' ? (
+      <PayoneerWiseCalculator />
     ) : (
       <InvoiceReminder presetLateFee={route.presetLateFee} presetSample={route.presetSample} />
     );
@@ -145,7 +168,19 @@ export default function SemanticCalculatorPage({ route }: { route: SemanticPageR
             <section key={s.h2} className="mt-8">
               <h2 className="text-xl font-bold text-ink sm:text-2xl">{s.h2}</h2>
               {s.paragraphs.map((p, i) => (
-                <p key={i} className="mt-3 text-sm leading-relaxed text-muted sm:text-base">{p}</p>
+                <p key={i} className="mt-3 text-sm leading-relaxed text-muted sm:text-base">
+                  {p.split(/\[([^\]]+)\]\(([^)]+)\)/g).map((part, j) => {
+                    if (j % 3 === 1) {
+                      const href = p.split(/\[([^\]]+)\]\(([^)]+)\)/g)[j + 1];
+                      return (
+                        <Link key={j} to={href} className="font-semibold text-accent underline underline-offset-2 transition-colors hover:opacity-80">
+                          {part}
+                        </Link>
+                      );
+                    }
+                    return j % 3 === 2 ? null : <span key={j}>{part}</span>;
+                  })}
+                </p>
               ))}
             </section>
           ))}
